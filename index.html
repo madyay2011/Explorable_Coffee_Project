@@ -1,0 +1,341 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Sleep Cycle Explorer</title>
+  <style>
+    :root {
+      --bg: #0f172a;
+      --card: #1e293b;
+      --ink: #f8fafc;
+      --muted: #94a3b8;
+      --light: #38bdf8;
+      --deep: #6366f1;
+      --rem: #f472b6;
+      --good: #22c55e;
+      --warn: #f59e0b;
+      --bad: #ef4444;
+    }
+
+    * { box-sizing: border-box; font-family: system-ui, -apple-system, sans-serif; }
+
+    body {
+      margin: 0;
+      padding: 24px;
+      background: var(--bg);
+      color: var(--ink);
+      display: flex;
+      justify-content: center;
+    }
+
+    .container {
+      width: 100%;
+      max-width: 760px;
+      display: flex;
+      flex-direction: column;
+      gap: 20px;
+    }
+
+    .card {
+      background: var(--card);
+      border: 1px solid #334155;
+      border-radius: 16px;
+      padding: 20px;
+    }
+
+    h1 { margin: 0 0 6px; font-size: 1.6rem; }
+    p.subtitle { margin: 0; color: var(--muted); font-size: 0.95rem; line-height: 1.45; }
+
+    .controls {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+      gap: 16px;
+      margin-top: 16px;
+    }
+
+    .control-box {
+      background: #0f172a;
+      border: 1px solid #334155;
+      border-radius: 12px;
+      padding: 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .control-header {
+      display: flex;
+      justify-content: space-between;
+      font-weight: 700;
+      font-size: 0.95rem;
+    }
+
+    input[type="range"] {
+      width: 100%;
+      accent-color: #38bdf8;
+      cursor: pointer;
+    }
+
+    .presets {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-top: 14px;
+    }
+
+    button {
+      background: #334155;
+      color: var(--ink);
+      border: none;
+      padding: 7px 12px;
+      border-radius: 8px;
+      cursor: pointer;
+      font-size: 0.82rem;
+      font-weight: 600;
+    }
+    button:hover { background: #475569; }
+
+    .summary {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .wake-time {
+      font-size: 2rem;
+      font-weight: 800;
+    }
+
+    .badge {
+      padding: 5px 12px;
+      border-radius: 999px;
+      font-size: 0.82rem;
+      font-weight: 800;
+      color: #0f172a;
+      background: var(--good);
+    }
+
+    .timeline {
+      margin-top: 16px;
+      display: flex;
+      height: 36px;
+      border-radius: 10px;
+      overflow: hidden;
+      background: #0f172a;
+      border: 1px solid #334155;
+    }
+
+    .seg {
+      height: 100%;
+      transition: width 0.2s ease;
+    }
+
+    .legend {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 14px;
+      margin-top: 10px;
+      font-size: 0.85rem;
+      color: var(--muted);
+    }
+
+    .dot {
+      display: inline-block;
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+      margin-right: 6px;
+    }
+
+    .stats {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+      gap: 12px;
+      margin-top: 16px;
+    }
+
+    .stat {
+      background: #0f172a;
+      border: 1px solid #334155;
+      border-radius: 12px;
+      padding: 12px;
+      text-align: center;
+    }
+
+    .stat-label { font-size: 0.78rem; color: var(--muted); text-transform: uppercase; font-weight: 700; }
+    .stat-val { font-size: 1.35rem; font-weight: 800; margin-top: 4px; }
+
+    .insight {
+      margin-top: 14px;
+      background: #0f172a;
+      border-left: 4px solid #38bdf8;
+      padding: 12px;
+      border-radius: 8px;
+      font-size: 0.92rem;
+      color: #e2e8f0;
+      line-height: 1.45;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <div class="card">
+      <h1>Sleep Cycle Explorer</h1>
+      <p class="subtitle">
+        Sleep happens in roughly <strong>90-minute cycles</strong>. Slide your bedtime and sleep duration to see how Light, Deep, and REM sleep line up—and whether your alarm hits a sweet spot or the middle of deep sleep.
+      </p>
+
+      <div class="presets">
+        <button onclick="setSleep(22, 7.5)">5 Full Cycles (7.5h)</button>
+        <button onclick="setSleep(23, 6)">4 Full Cycles (6h)</button>
+        <button onclick="setSleep(0, 5)">All-Nighter Recovery (5h)</button>
+        <button onclick="setSleep(22.5, 9)">Full Reset (9h)</button>
+      </div>
+
+      <div class="controls">
+        <div class="control-box">
+          <div class="control-header">
+            <span>Bedtime</span>
+            <span id="bedLabel">11:00 PM</span>
+          </div>
+          <input type="range" id="bedSlider" min="20" max="27" step="0.5" value="23" />
+        </div>
+
+        <div class="control-box">
+          <div class="control-header">
+            <span>Sleep Duration</span>
+            <span id="durLabel">7.5 hrs</span>
+          </div>
+          <input type="range" id="durSlider" min="1.5" max="10.5" step="0.5" value="7.5" />
+        </div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="summary">
+        <div>
+          <div style="font-size:0.82rem; color:#94a3b8; font-weight:700;">WAKE-UP TIME</div>
+          <div class="wake-time" id="wakeTime">6:30 AM</div>
+        </div>
+        <div class="badge" id="qualityBadge">Refreshed! (5.0 cycles)</div>
+      </div>
+
+      <div class="timeline" id="timeline"></div>
+      <div class="legend">
+        <span><span class="dot" style="background:var(--light)"></span>Light Sleep</span>
+        <span><span class="dot" style="background:var(--deep)"></span>Deep Sleep</span>
+        <span><span class="dot" style="background:var(--rem)"></span>REM (Dreaming)</span>
+      </div>
+
+      <div class="stats">
+        <div class="stat">
+          <div class="stat-label">Full Cycles</div>
+          <div class="stat-val" id="cycleCount">5.0</div>
+        </div>
+        <div class="stat">
+          <div class="stat-label">Deep Sleep</div>
+          <div class="stat-val" id="deepHrs">1.9h</div>
+        </div>
+        <div class="stat">
+          <div class="stat-label">REM Sleep</div>
+          <div class="stat-val" id="remHrs">1.9h</div>
+        </div>
+      </div>
+
+      <div class="insight" id="insightBox"></div>
+    </div>
+  </div>
+
+  <script>
+    const bedSlider = document.getElementById("bedSlider");
+    const durSlider = document.getElementById("durSlider");
+    const bedLabel = document.getElementById("bedLabel");
+    const durLabel = document.getElementById("durLabel");
+    const wakeTime = document.getElementById("wakeTime");
+    const qualityBadge = document.getElementById("qualityBadge");
+    const timeline = document.getElementById("timeline");
+    const cycleCount = document.getElementById("cycleCount");
+    const deepHrs = document.getElementById("deepHrs");
+    const remHrs = document.getElementById("remHrs");
+    const insightBox = document.getElementById("insightBox");
+
+    function formatTime(hourFloat) {
+      const totalMins = Math.round(hourFloat * 60) % (24 * 60);
+      const h24 = Math.floor(totalMins / 60);
+      const m = totalMins % 60;
+      const suffix = h24 >= 12 ? "PM" : "AM";
+      const h12 = h24 % 12 === 0 ? 12 : h24 % 12;
+      return `${h12}:${String(m).padStart(2, "0")} ${suffix}`;
+    }
+
+    function setSleep(bed, dur) {
+      bedSlider.value = bed;
+      durSlider.value = dur;
+      update();
+    }
+
+    function update() {
+      const bed = Number(bedSlider.value);
+      const dur = Number(durSlider.value);
+      const wake = bed + dur;
+
+      bedLabel.textContent = formatTime(bed);
+      durLabel.textContent = `${dur.toFixed(1)} hrs`;
+      wakeTime.textContent = formatTime(wake);
+
+      const cycles = dur / 1.5;
+      const frac = cycles % 1;
+      const distFromEnd = Math.min(frac, 1 - frac);
+
+      cycleCount.textContent = cycles.toFixed(1);
+
+      // Estimate deep vs REM (earlier cycles have more deep, later cycles have more REM)
+      let deepTotal = 0;
+      let remTotal = 0;
+      const fullSegs = Math.ceil(cycles);
+      let html = "";
+
+      for (let i = 0; i < fullSegs; i++) {
+        const segHours = i === fullSegs - 1 && frac > 0 ? frac * 1.5 : 1.5;
+        const pctWidth = (segHours / dur) * 100;
+
+        const lightFrac = 0.45;
+        const deepFrac = Math.max(0.12, 0.35 - i * 0.05);
+        const remFrac = 1 - lightFrac - deepFrac;
+
+        deepTotal += segHours * deepFrac;
+        remTotal += segHours * remFrac;
+
+        html += `<div class="seg" style="width:${pctWidth * lightFrac}%; background:var(--light);" title="Light sleep"></div>`;
+        html += `<div class="seg" style="width:${pctWidth * deepFrac}%; background:var(--deep);" title="Deep sleep"></div>`;
+        html += `<div class="seg" style="width:${pctWidth * remFrac}%; background:var(--rem);" title="REM sleep"></div>`;
+      }
+
+      timeline.innerHTML = html;
+      deepHrs.textContent = `${deepTotal.toFixed(1)}h`;
+      remHrs.textContent = `${remTotal.toFixed(1)}h`;
+
+      if (distFromEnd <= 0.12) {
+        qualityBadge.textContent = `Sweet Spot! (${cycles.toFixed(1)} cycles)`;
+        qualityBadge.style.background = "var(--good)";
+        insightBox.innerHTML = `<strong>Great wake-up window:</strong> Your alarm lands right at the end of a 90-minute cycle, when sleep is lightest—so you're much less likely to feel groggy.`;
+      } else if (distFromEnd <= 0.28) {
+        qualityBadge.textContent = `Okay (${cycles.toFixed(1)} cycles)`;
+        qualityBadge.style.background = "var(--warn)";
+        insightBox.innerHTML = `<strong>Almost there:</strong> You're waking up slightly inside a cycle. Shifting your bedtime or alarm by 30 minutes could line you up with a cleaner finish.`;
+      } else {
+        qualityBadge.textContent = `Groggy Zone (${cycles.toFixed(1)} cycles)`;
+        qualityBadge.style.background = "var(--bad)";
+        insightBox.innerHTML = `<strong>Mid-cycle alarm:</strong> Waking up here interrupts deep or REM sleep, which causes sleep inertia (that heavy brain fog feeling). Try aiming for a multiple of <strong>1.5 hours</strong>.`;
+      }
+    }
+
+    bedSlider.addEventListener("input", update);
+    durSlider.addEventListener("input", update);
+    update();
+  </script>
+</body>
+</html>
