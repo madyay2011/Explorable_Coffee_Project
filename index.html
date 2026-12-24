@@ -3,338 +3,446 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Sleep Cycle Explorer</title>
+  <title>Inside a Night of Sleep — An Explorable</title>
   <style>
-    :root {
-      --bg: #0f172a;
-      --card: #1e293b;
-      --ink: #f8fafc;
-      --muted: #94a3b8;
-      --light: #38bdf8;
-      --deep: #6366f1;
-      --rem: #f472b6;
-      --good: #22c55e;
-      --warn: #f59e0b;
-      --bad: #ef4444;
-    }
-
-    * { box-sizing: border-box; font-family: system-ui, -apple-system, sans-serif; }
-
+    * { box-sizing: border-box; margin: 0; padding: 0; }
     body {
-      margin: 0;
-      padding: 24px;
-      background: var(--bg);
-      color: var(--ink);
+      font-family: system-ui, -apple-system, sans-serif;
+      background: #0f172a;
+      color: #f1f5f9;
+      min-height: 100vh;
       display: flex;
       justify-content: center;
+      padding: 2rem 1rem;
     }
-
-    .container {
-      width: 100%;
+    .app {
       max-width: 760px;
+      width: 100%;
       display: flex;
       flex-direction: column;
-      gap: 20px;
+      gap: 1.5rem;
     }
+    header h1 { font-size: 1.8rem; margin-bottom: 0.35rem; }
+    header p { color: #94a3b8; line-height: 1.5; }
 
     .card {
-      background: var(--card);
+      background: #1e293b;
       border: 1px solid #334155;
       border-radius: 16px;
-      padding: 20px;
+      padding: 1.5rem;
     }
 
-    h1 { margin: 0 0 6px; font-size: 1.6rem; }
-    p.subtitle { margin: 0; color: var(--muted); font-size: 0.95rem; line-height: 1.45; }
-
-    .controls {
-      display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
-      gap: 16px;
-      margin-top: 16px;
-    }
-
-    .control-box {
-      background: #0f172a;
-      border: 1px solid #334155;
-      border-radius: 12px;
-      padding: 14px;
+    /* Scene */
+    .scene {
       display: flex;
-      flex-direction: column;
-      gap: 8px;
+      align-items: center;
+      justify-content: space-between;
+      gap: 1.5rem;
+      flex-wrap: wrap;
+      transition: background 0.5s ease;
+    }
+    .clock-box {
+      text-align: center;
+      min-width: 160px;
+    }
+    .digital-time {
+      font-size: 2.5rem;
+      font-weight: 700;
+      letter-spacing: 1px;
+      font-variant-numeric: tabular-nums;
+    }
+    .stage-badge {
+      display: inline-block;
+      margin-top: 0.5rem;
+      padding: 0.3rem 0.75rem;
+      border-radius: 999px;
+      font-size: 0.85rem;
+      font-weight: 600;
+      background: #334155;
     }
 
-    .control-header {
+    /* Sleeping character SVG */
+    .bed-wrap {
+      flex: 1;
+      display: flex;
+      justify-content: center;
+      min-width: 220px;
+    }
+    @keyframes breathe {
+      0%, 100% { transform: scaleY(1); }
+      50% { transform: scaleY(1.06); }
+    }
+    @keyframes floatUp {
+      0% { transform: translateY(0); opacity: 0.9; }
+      100% { transform: translateY(-18px); opacity: 0; }
+    }
+    .breathing {
+      transform-origin: center bottom;
+      animation: breathe var(--breath-speed, 4s) ease-in-out infinite;
+    }
+    .zzz {
+      animation: floatUp 2.6s ease-in-out infinite;
+      font-weight: 700;
+      fill: #cbd5e1;
+    }
+
+    /* Slider */
+    .slider-wrap { margin-top: 1.25rem; }
+    .slider-labels {
       display: flex;
       justify-content: space-between;
-      font-weight: 700;
-      font-size: 0.95rem;
+      font-size: 0.8rem;
+      color: #94a3b8;
+      margin-bottom: 0.4rem;
     }
-
     input[type="range"] {
       width: 100%;
-      accent-color: #38bdf8;
+      accent-color: #6366f1;
       cursor: pointer;
     }
 
-    .presets {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 8px;
-      margin-top: 14px;
-    }
-
-    button {
-      background: #334155;
-      color: var(--ink);
-      border: none;
-      padding: 7px 12px;
-      border-radius: 8px;
-      cursor: pointer;
-      font-size: 0.82rem;
-      font-weight: 600;
-    }
-    button:hover { background: #475569; }
-
-    .summary {
-      display: flex;
-      flex-wrap: wrap;
-      justify-content: space-between;
-      align-items: center;
-      gap: 12px;
-    }
-
-    .wake-time {
-      font-size: 2rem;
-      font-weight: 800;
-    }
-
-    .badge {
-      padding: 5px 12px;
-      border-radius: 999px;
-      font-size: 0.82rem;
-      font-weight: 800;
-      color: #0f172a;
-      background: var(--good);
-    }
-
-    .timeline {
-      margin-top: 16px;
-      display: flex;
-      height: 36px;
-      border-radius: 10px;
-      overflow: hidden;
-      background: #0f172a;
-      border: 1px solid #334155;
-    }
-
-    .seg {
-      height: 100%;
-      transition: width 0.2s ease;
-    }
-
-    .legend {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 14px;
-      margin-top: 10px;
-      font-size: 0.85rem;
-      color: var(--muted);
-    }
-
-    .dot {
-      display: inline-block;
-      width: 10px;
-      height: 10px;
-      border-radius: 50%;
-      margin-right: 6px;
-    }
-
+    /* Readouts */
     .stats {
       display: grid;
       grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
-      gap: 12px;
-      margin-top: 16px;
+      gap: 0.9rem;
+      margin-top: 1.25rem;
     }
-
     .stat {
       background: #0f172a;
-      border: 1px solid #334155;
-      border-radius: 12px;
-      padding: 12px;
-      text-align: center;
+      border-radius: 10px;
+      padding: 0.85rem;
+    }
+    .stat-label { font-size: 0.75rem; color: #94a3b8; text-transform: uppercase; }
+    .stat-val { font-size: 1.1rem; font-weight: 600; margin-top: 0.2rem; }
+
+    .explain {
+      margin-top: 1rem;
+      color: #cbd5e1;
+      line-height: 1.55;
+      font-size: 0.95rem;
     }
 
-    .stat-label { font-size: 0.78rem; color: var(--muted); text-transform: uppercase; font-weight: 700; }
-    .stat-val { font-size: 1.35rem; font-weight: 800; margin-top: 4px; }
-
-    .insight {
-      margin-top: 14px;
+    /* Controls */
+    .controls-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.75rem;
+      align-items: center;
+    }
+    button {
+      border: 1px solid #475569;
       background: #0f172a;
-      border-left: 4px solid #38bdf8;
-      padding: 12px;
-      border-radius: 8px;
-      font-size: 0.92rem;
-      color: #e2e8f0;
-      line-height: 1.45;
+      color: #f1f5f9;
+      padding: 0.55rem 1rem;
+      border-radius: 10px;
+      cursor: pointer;
+      font-size: 0.9rem;
+      transition: 0.2s;
     }
+    button:hover { border-color: #818cf8; }
+    button.active {
+      background: #4f46e5;
+      border-color: #6366f1;
+    }
+    .alarm-btn {
+      background: #e11d48;
+      border-color: #f43f5e;
+      font-weight: 600;
+      margin-left: auto;
+    }
+    .alarm-btn:hover { background: #be123c; }
+    .alarm-result {
+      margin-top: 0.9rem;
+      padding: 0.8rem 1rem;
+      border-radius: 10px;
+      background: #0f172a;
+      font-size: 0.92rem;
+      color: #fde68a;
+      display: none;
+    }
+
+    /* Graph */
+    canvas {
+      width: 100%;
+      height: 190px;
+      display: block;
+      cursor: pointer;
+    }
+    .hint { font-size: 0.8rem; color: #94a3b8; margin-top: 0.5rem; }
   </style>
 </head>
 <body>
-  <div class="container">
-    <div class="card">
-      <h1>Sleep Cycle Explorer</h1>
-      <p class="subtitle">
-        Sleep happens in roughly <strong>90-minute cycles</strong>. Slide your bedtime and sleep duration to see how Light, Deep, and REM sleep line up—and whether your alarm hits a sweet spot or the middle of deep sleep.
-      </p>
+  <div class="app">
+    <header>
+      <h1>Inside a Night of Sleep</h1>
+      <p>Drag the time slider from 10:00 PM to 7:00 AM to see how your brain cycles between light sleep, deep sleep, and dreaming — and test what happens if you wake up at the wrong moment.</p>
+    </header>
 
-      <div class="presets">
-        <button onclick="setSleep(22, 7.5)">5 Full Cycles (7.5h)</button>
-        <button onclick="setSleep(23, 6)">4 Full Cycles (6h)</button>
-        <button onclick="setSleep(0, 5)">All-Nighter Recovery (5h)</button>
-        <button onclick="setSleep(22.5, 9)">Full Reset (9h)</button>
-      </div>
-
-      <div class="controls">
-        <div class="control-box">
-          <div class="control-header">
-            <span>Bedtime</span>
-            <span id="bedLabel">11:00 PM</span>
-          </div>
-          <input type="range" id="bedSlider" min="20" max="27" step="0.5" value="23" />
+    <section class="card">
+      <div class="scene">
+        <div class="clock-box">
+          <div class="digital-time" id="timeDisplay">10:00 PM</div>
+          <div class="stage-badge" id="stageBadge">Awake (Winding Down)</div>
         </div>
 
-        <div class="control-box">
-          <div class="control-header">
-            <span>Sleep Duration</span>
-            <span id="durLabel">7.5 hrs</span>
-          </div>
-          <input type="range" id="durSlider" min="1.5" max="10.5" step="0.5" value="7.5" />
+        <div class="bed-wrap">
+          <svg id="sleeperSvg" width="240" height="120" viewBox="0 0 240 120" aria-label="Person sleeping in bed">
+            <!-- Bed frame -->
+            <rect x="20" y="75" width="200" height="25" rx="6" fill="#475569" />
+            <rect x="16" y="45" width="12" height="60" rx="4" fill="#64748b" />
+            <!-- Pillow -->
+            <rect x="34" y="60" width="44" height="18" rx="8" fill="#e2e8f0" />
+            <!-- Head -->
+            <circle cx="58" cy="57" r="16" fill="#fcd34d" />
+            <!-- Closed eyes -->
+            <path d="M51 56 Q55 59 59 56" stroke="#1e293b" stroke-width="2" fill="none" stroke-linecap="round"/>
+            <path d="M62 56 Q65 59 68 56" stroke="#1e293b" stroke-width="2" fill="none" stroke-linecap="round"/>
+            <!-- Blanket (breathing) -->
+            <rect id="blanket" class="breathing" x="72" y="55" width="140" height="28" rx="12" fill="#6366f1" />
+            <!-- Zzz / Dream indicators -->
+            <text id="zzz1" class="zzz" x="85" y="42" font-size="14">Z</text>
+            <text id="zzz2" class="zzz" x="102" y="30" font-size="11" style="animation-delay: 0.9s;">z</text>
+            <g id="dreamBubble" style="display: none;">
+              <circle cx="96" cy="24" r="12" fill="#a855f7" opacity="0.85" />
+              <circle cx="80" cy="37" r="5" fill="#a855f7" opacity="0.7" />
+              <text x="96" y="28" text-anchor="middle" font-size="11" fill="#fff">?</text>
+            </g>
+          </svg>
         </div>
       </div>
-    </div>
 
-    <div class="card">
-      <div class="summary">
-        <div>
-          <div style="font-size:0.82rem; color:#94a3b8; font-weight:700;">WAKE-UP TIME</div>
-          <div class="wake-time" id="wakeTime">6:30 AM</div>
+      <div class="slider-wrap">
+        <div class="slider-labels">
+          <span>10:00 PM</span><span>12:30 AM</span><span>3:00 AM</span><span>5:00 AM</span><span>7:00 AM</span>
         </div>
-        <div class="badge" id="qualityBadge">Refreshed! (5.0 cycles)</div>
-      </div>
-
-      <div class="timeline" id="timeline"></div>
-      <div class="legend">
-        <span><span class="dot" style="background:var(--light)"></span>Light Sleep</span>
-        <span><span class="dot" style="background:var(--deep)"></span>Deep Sleep</span>
-        <span><span class="dot" style="background:var(--rem)"></span>REM (Dreaming)</span>
+        <input id="timeSlider" type="range" min="0" max="540" step="5" value="0" />
       </div>
 
       <div class="stats">
         <div class="stat">
-          <div class="stat-label">Full Cycles</div>
-          <div class="stat-val" id="cycleCount">5.0</div>
+          <div class="stat-label">Brainwaves</div>
+          <div class="stat-val" id="brainwaveVal">Beta / Alpha</div>
         </div>
         <div class="stat">
-          <div class="stat-label">Deep Sleep</div>
-          <div class="stat-val" id="deepHrs">1.9h</div>
+          <div class="stat-label">Heart Rate</div>
+          <div class="stat-val" id="hrVal">68 bpm</div>
         </div>
         <div class="stat">
-          <div class="stat-label">REM Sleep</div>
-          <div class="stat-val" id="remHrs">1.9h</div>
+          <div class="stat-label">Hard to Wake?</div>
+          <div class="stat-val" id="wakeVal">Very easy</div>
         </div>
       </div>
 
-      <div class="insight" id="insightBox"></div>
-    </div>
+      <p class="explain" id="explainText"></p>
+    </section>
+
+    <section class="card">
+      <div class="controls-row">
+        <button id="toggleCaffeine" type="button">Late Caffeine (6 PM)</button>
+        <button id="togglePhone" type="button">Scrolling in Bed</button>
+        <button id="toggleDebt" type="button">Sleep Debt</button>
+        <button id="alarmBtn" class="alarm-btn" type="button">Ring Alarm Now</button>
+      </div>
+      <div class="alarm-result" id="alarmResult"></div>
+    </section>
+
+    <section class="card">
+      <h2 style="font-size: 1.05rem; margin-bottom: 0.6rem;">Full Night Sleep Cycle (Hypnogram)</h2>
+      <canvas id="hypnoCanvas" width="700" height="190"></canvas>
+      <p class="hint">Tip: You can click anywhere on the graph to jump the slider to that time.</p>
+    </section>
   </div>
 
   <script>
-    const bedSlider = document.getElementById("bedSlider");
-    const durSlider = document.getElementById("durSlider");
-    const bedLabel = document.getElementById("bedLabel");
-    const durLabel = document.getElementById("durLabel");
-    const wakeTime = document.getElementById("wakeTime");
-    const qualityBadge = document.getElementById("qualityBadge");
-    const timeline = document.getElementById("timeline");
-    const cycleCount = document.getElementById("cycleCount");
-    const deepHrs = document.getElementById("deepHrs");
-    const remHrs = document.getElementById("remHrs");
-    const insightBox = document.getElementById("insightBox");
+    const slider = document.getElementById('timeSlider');
+    const timeDisplay = document.getElementById('timeDisplay');
+    const stageBadge = document.getElementById('stageBadge');
+    const brainwaveVal = document.getElementById('brainwaveVal');
+    const hrVal = document.getElementById('hrVal');
+    const wakeVal = document.getElementById('wakeVal');
+    const explainText = document.getElementById('explainText');
+    const blanket = document.getElementById('blanket');
+    const dreamBubble = document.getElementById('dreamBubble');
+    const zzz1 = document.getElementById('zzz1');
+    const zzz2 = document.getElementById('zzz2');
+    const alarmBtn = document.getElementById('alarmBtn');
+    const alarmResult = document.getElementById('alarmResult');
+    const canvas = document.getElementById('hypnoCanvas');
+    const ctx = canvas.getContext('2d');
 
-    function formatTime(hourFloat) {
-      const totalMins = Math.round(hourFloat * 60) % (24 * 60);
-      const h24 = Math.floor(totalMins / 60);
-      const m = totalMins % 60;
-      const suffix = h24 >= 12 ? "PM" : "AM";
-      const h12 = h24 % 12 === 0 ? 12 : h24 % 12;
-      return `${h12}:${String(m).padStart(2, "0")} ${suffix}`;
+    const state = { caffeine: false, phone: false, debt: false };
+
+    const STAGES = {
+      awake: {
+        name: 'Awake (Winding Down)',
+        color: '#94a3b8',
+        blanket: '#6366f1',
+        waves: 'Beta / Alpha',
+        hr: 68,
+        wake: 'Very easy',
+        breath: '3.2s',
+        desc: 'Your brain is still alert and processing the day. As lights stay low, alpha waves rise and you drift toward sleep.',
+        alarm: 'Already awake! Turning off the alarm takes no effort at all.'
+      },
+      light: {
+        name: 'Light Sleep (N1 / N2)',
+        color: '#38bdf8',
+        blanket: '#0284c7',
+        waves: 'Theta + Spindles',
+        hr: 58,
+        wake: 'Pretty easy',
+        breath: '4.2s',
+        desc: 'Your body temperature drops and heart rate slows. This is the best stage to wake up in—you usually feel refreshed.',
+        alarm: 'Nice timing! Waking up from light sleep feels clear-headed with minimal grogginess.'
+      },
+      deep: {
+        name: 'Deep Sleep (N3)',
+        color: '#6366f1',
+        blanket: '#4338ca',
+        waves: 'Delta (slow waves)',
+        hr: 49,
+        wake: 'Very hard!',
+        breath: '5.5s',
+        desc: 'Deepest physical recovery happens here—mostly in the first half of the night. Muscles repair, and waking up feels brutal.',
+        alarm: 'Oof! You interrupted Deep Sleep (Delta waves). Expect heavy sleep inertia and grogginess for 20–30 minutes.'
+      },
+      rem: {
+        name: 'REM Sleep (Dreaming)',
+        color: '#a855f7',
+        blanket: '#7e22ce',
+        waves: 'Mixed (like awake)',
+        hr: 64,
+        wake: 'Moderate',
+        breath: '3.6s',
+        desc: 'Rapid Eye Movement sleep! Your brain is super active consolidating memories and dreaming while your muscles stay paused.',
+        alarm: 'You woke up mid-dream! You might remember vivid images for a minute before they fade away.'
+      }
+    };
+
+    function formatTime(minsFrom10PM) {
+      let total = 22 * 60 + minsFrom10PM;
+      let h = Math.floor(total / 60) % 24;
+      let m = total % 60;
+      const ampm = h >= 12 ? 'PM' : 'AM';
+      h = h % 12 || 12;
+      return `${h}:${String(m).padStart(2, '0')} ${ampm}`;
     }
 
-    function setSleep(bed, dur) {
-      bedSlider.value = bed;
-      durSlider.value = dur;
-      update();
+    function getStageAt(mins) {
+      const onset = (state.caffeine ? 35 : 0) + (state.phone ? 30 : 0) - (state.debt ? 15 : 0);
+      const t = mins - Math.max(0, onset + 15);
+      if (t < 0) return 'awake';
+
+      const cycleLen = 90;
+      const cycleIndex = Math.floor(t / cycleLen);
+      const inCycle = t % cycleLen;
+
+      if (inCycle < 18) return 'light';
+      if (inCycle < (state.debt ? 62 : 52 - cycleIndex * 7) && !state.caffeine) return 'deep';
+      if (state.caffeine && cycleIndex < 1 && inCycle < 32) return 'deep';
+      if (inCycle < 66) return 'light';
+      return 'rem';
+    }
+
+    const Y_LEVELS = { awake: 25, rem: 68, light: 112, deep: 158 };
+
+    function drawGraph(currentMins) {
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+      // Grid lines & labels
+      ctx.font = '12px system-ui';
+      ctx.fillStyle = '#94a3b8';
+      Object.entries(Y_LEVELS).forEach(([key, y]) => {
+        ctx.strokeStyle = '#334155';
+        ctx.beginPath();
+        ctx.moveTo(60, y);
+        ctx.lineTo(canvas.width - 15, y);
+        ctx.stroke();
+        ctx.fillText(key.toUpperCase(), 8, y + 4);
+      });
+
+      const plotW = canvas.width - 75;
+      const toX = (m) => 60 + (m / 540) * plotW;
+
+      // Sleep curve
+      ctx.lineWidth = 3;
+      ctx.strokeStyle = '#818cf8';
+      ctx.beginPath();
+      for (let m = 0; m <= 540; m += 5) {
+        const y = Y_LEVELS[getStageAt(m)];
+        if (m === 0) ctx.moveTo(toX(m), y);
+        else ctx.lineTo(toX(m), y);
+      }
+      ctx.stroke();
+
+      // Current marker
+      const curStage = getStageAt(currentMins);
+      const cx = toX(currentMins);
+      const cy = Y_LEVELS[curStage];
+      ctx.fillStyle = STAGES[curStage].color;
+      ctx.beginPath();
+      ctx.arc(cx, cy, 7, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.strokeStyle = '#fff';
+      ctx.lineWidth = 2;
+      ctx.stroke();
     }
 
     function update() {
-      const bed = Number(bedSlider.value);
-      const dur = Number(durSlider.value);
-      const wake = bed + dur;
+      const mins = Number(slider.value);
+      const stageKey = getStageAt(mins);
+      const info = STAGES[stageKey];
 
-      bedLabel.textContent = formatTime(bed);
-      durLabel.textContent = `${dur.toFixed(1)} hrs`;
-      wakeTime.textContent = formatTime(wake);
+      timeDisplay.textContent = formatTime(mins);
+      stageBadge.textContent = info.name;
+      stageBadge.style.background = info.color;
+      brainwaveVal.textContent = info.waves;
+      hrVal.textContent = `${info.hr + (state.caffeine ? 5 : 0)} bpm`;
+      wakeVal.textContent = info.wake;
+      explainText.textContent = info.desc;
 
-      const cycles = dur / 1.5;
-      const frac = cycles % 1;
-      const distFromEnd = Math.min(frac, 1 - frac);
+      blanket.setAttribute('fill', info.blanket);
+      blanket.style.setProperty('--breath-speed', info.breath);
 
-      cycleCount.textContent = cycles.toFixed(1);
+      const isAsleep = stageKey !== 'awake';
+      zzz1.style.display = isAsleep && stageKey !== 'rem' ? 'block' : 'none';
+      zzz2.style.display = isAsleep && stageKey !== 'rem' ? 'block' : 'none';
+      dreamBubble.style.display = stageKey === 'rem' ? 'block' : 'none';
 
-      // Estimate deep vs REM (earlier cycles have more deep, later cycles have more REM)
-      let deepTotal = 0;
-      let remTotal = 0;
-      const fullSegs = Math.ceil(cycles);
-      let html = "";
-
-      for (let i = 0; i < fullSegs; i++) {
-        const segHours = i === fullSegs - 1 && frac > 0 ? frac * 1.5 : 1.5;
-        const pctWidth = (segHours / dur) * 100;
-
-        const lightFrac = 0.45;
-        const deepFrac = Math.max(0.12, 0.35 - i * 0.05);
-        const remFrac = 1 - lightFrac - deepFrac;
-
-        deepTotal += segHours * deepFrac;
-        remTotal += segHours * remFrac;
-
-        html += `<div class="seg" style="width:${pctWidth * lightFrac}%; background:var(--light);" title="Light sleep"></div>`;
-        html += `<div class="seg" style="width:${pctWidth * deepFrac}%; background:var(--deep);" title="Deep sleep"></div>`;
-        html += `<div class="seg" style="width:${pctWidth * remFrac}%; background:var(--rem);" title="REM sleep"></div>`;
-      }
-
-      timeline.innerHTML = html;
-      deepHrs.textContent = `${deepTotal.toFixed(1)}h`;
-      remHrs.textContent = `${remTotal.toFixed(1)}h`;
-
-      if (distFromEnd <= 0.12) {
-        qualityBadge.textContent = `Sweet Spot! (${cycles.toFixed(1)} cycles)`;
-        qualityBadge.style.background = "var(--good)";
-        insightBox.innerHTML = `<strong>Great wake-up window:</strong> Your alarm lands right at the end of a 90-minute cycle, when sleep is lightest—so you're much less likely to feel groggy.`;
-      } else if (distFromEnd <= 0.28) {
-        qualityBadge.textContent = `Okay (${cycles.toFixed(1)} cycles)`;
-        qualityBadge.style.background = "var(--warn)";
-        insightBox.innerHTML = `<strong>Almost there:</strong> You're waking up slightly inside a cycle. Shifting your bedtime or alarm by 30 minutes could line you up with a cleaner finish.`;
-      } else {
-        qualityBadge.textContent = `Groggy Zone (${cycles.toFixed(1)} cycles)`;
-        qualityBadge.style.background = "var(--bad)";
-        insightBox.innerHTML = `<strong>Mid-cycle alarm:</strong> Waking up here interrupts deep or REM sleep, which causes sleep inertia (that heavy brain fog feeling). Try aiming for a multiple of <strong>1.5 hours</strong>.`;
-      }
+      alarmResult.style.display = 'none';
+      drawGraph(mins);
     }
 
-    bedSlider.addEventListener("input", update);
-    durSlider.addEventListener("input", update);
+    function bindToggle(id, key) {
+      const btn = document.getElementById(id);
+      btn.addEventListener('click', () => {
+        state[key] = !state[key];
+        btn.classList.toggle('active', state[key]);
+        update();
+      });
+    }
+
+    bindToggle('toggleCaffeine', 'caffeine');
+    bindToggle('togglePhone', 'phone');
+    bindToggle('toggleDebt', 'debt');
+
+    alarmBtn.addEventListener('click', () => {
+      const stageKey = getStageAt(Number(slider.value));
+      alarmResult.textContent = STAGES[stageKey].alarm;
+      alarmResult.style.display = 'block';
+    });
+
+    canvas.addEventListener('click', (e) => {
+      const rect = canvas.getBoundingClientRect();
+      const x = ((e.clientX - rect.left) / rect.width) * canvas.width;
+      const clamped = Math.max(60, Math.min(canvas.width - 15, x));
+      const mins = Math.round(((clamped - 60) / (canvas.width - 75)) * 540 / 5) * 5;
+      slider.value = mins;
+      update();
+    });
+
+    slider.addEventListener('input', update);
     update();
   </script>
 </body>
