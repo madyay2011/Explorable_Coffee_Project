@@ -9,4 +9,4 @@ An interactive web explorable for Hack Club Explorables that lets you compare a 
 
 ## Built With
 - Plain HTML, CSS, and JavaScript (`index.html`) — no external libraries or AI-generated art/audio.
-- Coding assistance from AI. Help in javascript and CSS.
+- Coding assistance from AI. Help in javascript and CSS. 
